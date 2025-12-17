@@ -403,13 +403,13 @@ const betWorkflow = restate.workflow({
         recordBalance(newBalance);
 
         // Сохраняем раунд
-        await ctx.objectClient(sessionObject, sessionId).addRound({
-          roundId,
-          betAmount,
-          winAmount,
-          multiplier,
-          timestamp: Date.now(),
-        });
+        // await ctx.objectClient(sessionObject, sessionId).addRound({
+        //   roundId,
+        //   betAmount,
+        //   winAmount,
+        //   multiplier,
+        //   timestamp: Date.now(),
+        // });
 
         // Записываем успешное завершение workflow
         const duration = Date.now() - startTime;
