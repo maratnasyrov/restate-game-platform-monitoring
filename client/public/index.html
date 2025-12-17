@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Restate Load Testing</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="container">
+      <h1>Restate Load Testing</h1>
+      <div class="protocol-badge">
+        <span class="badge-http2">🚀 HTTP/2</span>
+      </div>
+
+      <div class="controls">
+        <div class="input-group">
+          <label>Количество игроков:</label>
+          <input type="number" id="playerCount" value="1" min="1" max="1000" />
+        </div>
+
+        <div class="input-group">
+          <label>Запросов на игрока:</label>
+          <input
+            type="number"
+            id="requestsPerPlayer"
+            value="5"
+            min="1"
+            max="10000"
+          />
+        </div>
+
+        <div class="input-group">
+          <label>Размер ставки:</label>
+          <input type="number" id="betAmount" value="10" min="1" max="1000" />
+        </div>
+
+        <div class="input-group">
+          <label>Начальный баланс:</label>
+          <input type="number" id="initialBalance" value="10000" min="100" />
+        </div>
+
+        <button id="startBtn" class="btn-start">Запустить тест</button>
+        <button id="stopBtn" class="btn-stop" disabled>Остановить</button>
+        <button id="resetBtn" class="btn-reset">Сбросить статистику</button>
+      </div>
+
+      <div class="stats-grid">
+        <div class="stat-card">
+          <h3>Общая статистика</h3>
+          <div class="stat-item">
+            <span>Всего запросов:</span>
+            <strong id="totalRequests">0</strong>
+          </div>
+          <div class="stat-item">
+            <span>Успешных:</span>
+            <strong id="successfulRequests" class="success">0</strong>
+          </div>
+          <div class="stat-item">
+            <span>Неуспешных:</span>
+            <strong id="failedRequests" class="error">0</strong>
+          </div>
+          <div class="stat-item">
+            <span>Success Rate:</span>
+            <strong id="successRate">0%</strong>
+          </div>
+        </div>
+
+        <div class="stat-card">
+          <h3>Производительность</h3>
+          <div class="stat-item">
+            <span>Запросов/сек:</span>
+            <strong id="requestsPerSec">0</strong>
+          </div>
+          <div class="stat-item">
+            <span>Средн. время отклика:</span>
+            <strong id="avgResponseTime">0ms</strong>
+          </div>
+          <div class="stat-item">
+            <span>Активных игроков:</span>
+            <strong id="activePlayers">0</strong>
+          </div>
+          <div class="stat-item">
+            <span>Прогресс:</span>
+            <strong id="progress">0%</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressBar"></div>
+      </div>
+
+      <div class="log-container">
+        <h3>Лог событий</h3>
+        <div id="logOutput" class="log-output"></div>
+      </div>
+    </div>
+
+    <script src="app.js"></script>
+  </body>
+</html>

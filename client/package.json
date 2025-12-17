@@ -1,0 +1,24 @@
+{
+  "name": "client-ui",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "server": "echo\"sdad\" && tsx watch server.ts"
+  },
+  "dependencies": {
+    "@restatedev/restate-sdk-clients": "^1.9.1",
+    "express": "^5.0.1",
+    "spdy": "^4.0.2"
+  },
+  "devDependencies": {
+    "@types/express": "^5.0.6",
+    "@types/node": "^25.0.1",
+    "@types/spdy": "^3.4.9",
+    "tsx": "^4.21.0",
+    "typescript": "^5.9.3",
+    "vite": "^6.0.0"
+  }
+}

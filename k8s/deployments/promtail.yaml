@@ -1,0 +1,100 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: promtail-config
+  namespace: restate-workflow
+data:
+  promtail-config.yaml: |
+    server:
+      http_listen_port: 9080
+      grpc_listen_port: 0
+
+    positions:
+      filename: /tmp/positions.yaml
+
+    clients:
+      - url: http://loki:3100/loki/api/v1/push
+
+    scrape_configs:
+      - job_name: game-server
+        static_configs:
+          - targets:
+              - localhost
+            labels:
+              job: game-server
+              __path__: /logs/game-server/*.log
+
+      - job_name: integration
+        static_configs:
+          - targets:
+              - localhost
+            labels:
+              job: integration
+              __path__: /logs/integration/*.log
+
+      - job_name: restate
+        static_configs:
+          - targets:
+              - localhost
+            labels:
+              job: restate
+              __path__: /logs/restate/*.log
+---
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: promtail
+  namespace: restate-workflow
+  labels:
+    app: promtail
+spec:
+  selector:
+    matchLabels:
+      app: promtail
+  template:
+    metadata:
+      labels:
+        app: promtail
+    spec:
+      containers:
+        - name: promtail
+          image: grafana/promtail:latest
+          args:
+            - -config.file=/etc/promtail/promtail-config.yaml
+          volumeMounts:
+            - name: config
+              mountPath: /etc/promtail
+            - name: game-server-logs
+              mountPath: /logs/game-server
+            - name: integration-logs
+              mountPath: /logs/integration
+            - name: restate-logs
+              mountPath: /logs/restate
+            - name: positions
+              mountPath: /tmp
+          resources:
+            requests:
+              memory: '128Mi'
+              cpu: '100m'
+            limits:
+              memory: '256Mi'
+              cpu: '200m'
+      volumes:
+        - name: config
+          configMap:
+            name: promtail-config
+        - name: game-server-logs
+          hostPath:
+            path: /tmp/k8s-logs/game-server
+            type: DirectoryOrCreate
+        - name: integration-logs
+          hostPath:
+            path: /tmp/k8s-logs/integration
+            type: DirectoryOrCreate
+        - name: restate-logs
+          hostPath:
+            path: /tmp/k8s-logs/restate
+            type: DirectoryOrCreate
+        - name: positions
+          emptyDir: {}

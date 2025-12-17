@@ -1,0 +1,194 @@
+version: "3.8"
+
+services:
+  # ==========================================
+  # Application Services
+  # ==========================================
+
+  # Game Server (gRPC)
+  game-server:
+    build:
+      context: ./game-server
+      dockerfile: Dockerfile
+    container_name: game-server
+    ports:
+      - "50051:50051"
+    networks:
+      - app-network
+    environment:
+      - NODE_ENV=production
+      - GRPC_PORT=50051
+    volumes:
+      - ./game-server/logs:/app/logs
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "50051"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Integration Service (gRPC)
+  integration:
+    build:
+      context: ./integration
+      dockerfile: Dockerfile
+    container_name: integration
+    ports:
+      - "50052:50052"
+    networks:
+      - app-network
+    environment:
+      - NODE_ENV=production
+      - GRPC_PORT=50052
+    volumes:
+      - ./integration/logs:/app/logs
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "50052"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Restate Workflow Service
+  restate-workflow:
+    build:
+      context: ./restate
+      dockerfile: Dockerfile
+    container_name: restate-workflow
+    ports:
+      - "9080:9080"
+    networks:
+      - app-network
+    environment:
+      - NODE_ENV=production
+      - PORT=9080
+      - OTEL_EXPORTER_OTLP_ENDPOINT=http://otel-collector:4318
+      - DOCKER_CONTAINER=true
+      - GAME_SERVER_ADDRESS=game-server:50051
+      - INTEGRATION_SERVER_ADDRESS=integration:50052
+    volumes:
+      - ./restate/logs:/app/logs
+    depends_on:
+      - game-server
+      - integration
+      - otel-collector
+    healthcheck:
+      test: ["CMD", "nc", "-z", "localhost", "9080"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Restate Server (runtime)
+  restate-dev:
+    image: docker.restate.dev/restatedev/restate:latest
+    container_name: restate-dev
+    ports:
+      - "8080:8080" # Ingress
+      - "9070:9070" # Admin API
+      - "9071:9071" # Metrics
+    networks:
+      - app-network
+    environment:
+      - RESTATE_OBSERVABILITY__LOG__FORMAT=json
+    volumes:
+      - restate_data:/restate-data
+    depends_on:
+      - restate-workflow
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9070/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ==========================================
+  # Monitoring Stack
+  # ==========================================
+
+  # OpenTelemetry Collector
+  otel-collector:
+    image: otel/opentelemetry-collector:latest
+    container_name: otel-collector
+    command: ["--config=/etc/otel-collector-config.yaml"]
+    volumes:
+      - ./monitoring/otel-collector-config.yaml:/etc/otel-collector-config.yaml
+    ports:
+      - "4318:4318" # OTLP HTTP receiver
+      - "4317:4317" # OTLP gRPC receiver
+      - "8889:8889" # Prometheus metrics exporter
+    networks:
+      - app-network
+
+  # Prometheus
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--web.console.libraries=/usr/share/prometheus/console_libraries"
+      - "--web.console.templates=/usr/share/prometheus/consoles"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml
+      - prometheus_data:/prometheus
+    ports:
+      - "9090:9090"
+    networks:
+      - app-network
+    depends_on:
+      - otel-collector
+
+  # Loki для логов
+  loki:
+    image: grafana/loki:latest
+    container_name: loki
+    command: -config.file=/etc/loki/local-config.yaml
+    ports:
+      - "3100:3100"
+    volumes:
+      - loki_data:/loki
+    networks:
+      - app-network
+
+  # Promtail для сбора логов
+  promtail:
+    image: grafana/promtail:latest
+    container_name: promtail
+    command: -config.file=/etc/promtail/config.yml
+    volumes:
+      - ./monitoring/promtail-config.yaml:/etc/promtail/config.yml
+      - ./game-server/logs:/logs/game-server:ro
+      - ./integration/logs:/logs/integration:ro
+      - ./restate/logs:/logs/restate:ro
+    networks:
+      - app-network
+    depends_on:
+      - loki
+
+  # Grafana
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_DASHBOARDS_MIN_REFRESH_INTERVAL=100ms
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana-datasources.yml:/etc/grafana/provisioning/datasources/datasources.yml
+      - ./monitoring/grafana-dashboards.yml:/etc/grafana/provisioning/dashboards/dashboards.yml
+      - ./monitoring/grafana-dashboard.json:/etc/grafana/provisioning/dashboards/restate-dashboard.json
+    ports:
+      - "3000:3000"
+    networks:
+      - app-network
+    depends_on:
+      - prometheus
+      - loki
+
+networks:
+  app-network:
+    driver: bridge
+
+volumes:
+  restate_data:
+  prometheus_data:
+  grafana_data:
+  loki_data:

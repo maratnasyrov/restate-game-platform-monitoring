@@ -1,0 +1,27 @@
+{
+  "name": "game-server-grpc",
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "generate": "npx protoc --ts_out generated --proto_path proto proto/*.proto --ts_opt long_type_string,generate_dependencies",
+    "dev": "tsx watch index.ts",
+    "build": "tsc && tsc-alias",
+    "start": "node dist/index.js",
+    "start:dev": "tsx index.ts"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.3",
+    "@grpc/proto-loader": "^0.7.15",
+    "@protobuf-ts/runtime": "^2.11.1",
+    "@protobuf-ts/runtime-rpc": "^2.11.1",
+    "fastify": "^5.6.2",
+    "winston": "^3.19.0"
+  },
+  "devDependencies": {
+    "@protobuf-ts/plugin": "^2.11.1",
+    "@types/node": "^22.10.5",
+    "tsc-alias": "^1.8.16",
+    "tsx": "^4.19.2",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,59 @@
+syntax = "proto3";
+
+package integration;
+
+service IntegrationService {
+  rpc OpenRound(OpenRoundRequest) returns (OpenRoundResponse);
+  rpc CloseRound(CloseRoundRequest) returns (CloseRoundResponse);
+  rpc Refund(RefundRequest) returns (RefundResponse);
+  rpc GetStats(StatsRequest) returns (StatsResponse);
+}
+
+message OpenRoundRequest {
+  string round_id = 1;
+  string session_id = 2;
+  string player_id = 3;
+  double bet_amount = 4;
+}
+
+message OpenRoundResponse {
+  bool success = 1;
+  string round_id = 2;
+  string message = 3;
+}
+
+message CloseRoundRequest {
+  string round_id = 1;
+  string session_id = 2;
+  string player_id = 3;
+  double bet_amount = 4;
+  double win_amount = 5;
+}
+
+message CloseRoundResponse {
+  bool success = 1;
+  string round_id = 2;
+  double win_amount = 3;
+  string message = 4;
+}
+
+message RefundRequest {
+  string round_id = 1;
+  string session_id = 2;
+  double amount = 3;
+}
+
+message RefundResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+message StatsRequest {}
+
+message StatsResponse {
+  int32 total_rounds = 1;
+  int32 open_rounds = 2;
+  int32 closed_rounds = 3;
+  int32 refunded_rounds = 4;
+  int32 failed_rounds = 5;
+}

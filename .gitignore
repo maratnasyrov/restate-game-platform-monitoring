@@ -1,0 +1,11 @@
+node_modules/
+*.log
+.env
+.DS_Store
+dist/
+logs/
+.pids
+*.js
+!services/client/public/*.js
+pnpm-lock.yaml
+

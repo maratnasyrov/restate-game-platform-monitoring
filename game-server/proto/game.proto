@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package game;
+
+service GameService {
+  rpc Play(PlayRequest) returns (PlayResponse);
+  rpc GetStats(StatsRequest) returns (StatsResponse);
+}
+
+message PlayRequest {
+  string session_id = 1;
+  string round_id = 2;
+  double bet_amount = 3;
+}
+
+message PlayResponse {
+  bool success = 1;
+  string round_id = 2;
+  double win_amount = 3;
+  double multiplier = 4;
+  SessionStats session_stats = 5;
+}
+
+message SessionStats {
+  int32 total_rounds = 1;
+  double total_bet = 2;
+  double total_win = 3;
+}
+
+message StatsRequest {}
+
+message StatsResponse {
+  int32 total_sessions = 1;
+  int32 total_rounds = 2;
+  double total_bets = 3;
+  double total_wins = 4;
+  int32 active_sessions = 5;
+}
